@@ -54,7 +54,7 @@ async function bootstrap() {
   app.useGlobalGuards(new RolesGuard(reflector));
 
   // ── Swagger (disabled in production) ─────────────────────────────────────
-  if (!isProduction) {
+  // if (!isProduction) {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('Nexus API')
       .setDescription('Embeddable autonomous agent platform — NestJS backend')
@@ -69,7 +69,7 @@ async function bootstrap() {
     });
 
     console.log(`📚 Swagger docs: http://localhost:${port}/api/docs`);
-  }
+  // }
 
   await app.listen(port);
   console.log(`🚀 Nexus backend running on port ${port}`);
