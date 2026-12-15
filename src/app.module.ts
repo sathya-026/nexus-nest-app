@@ -22,6 +22,8 @@ import { InvitationsModule } from './invitations/invitations.module';
 import { MailModule } from './mail/mail.module';
 import { AppController } from './app.controller';
 import { AllExceptionsFilter } from '@common/filters/all-exceptions.filter';
+import { HealthCronService } from './health/health.module';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
   imports: [
@@ -33,9 +35,10 @@ import { AllExceptionsFilter } from '@common/filters/all-exceptions.filter';
     }),
 
     // Infrastructure
+    ScheduleModule.forRoot(),
     DatabaseModule,
     RedisModule,
-    MailModule,
+    MailModule,    
 
     // Domain modules
     AuthModule,
@@ -63,7 +66,8 @@ import { AllExceptionsFilter } from '@common/filters/all-exceptions.filter';
       provide: APP_GUARD,
       useClass: RolesGuard,
     },
-    { provide: APP_FILTER, useClass: AllExceptionsFilter }
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
+    HealthCronService,
   ],
   controllers: [AppController]
 })
