@@ -40,6 +40,11 @@ export default () => ({
     s3Bucket: process.env.S3_BUCKET_NAME || 'nexus-documents',
   },
 
+  vercelBlob: {
+    storeId: process.env.BLOB_STORE_ID || '',
+    readWriteToken: process.env.BLOB_READ_WRITE_TOKEN || '',
+  },
+
   agentCore: {
     url: process.env.AGENT_CORE_URL || 'http://localhost:8000',
   },

@@ -40,7 +40,7 @@ export class DocumentsController {
     @Param('agentId') agentId: string,
     @Body() dto: RequestUploadDto,
   ) {
-    return this.documentsService.getUploadUrl(
+    return this.documentsService.getVercelUploadUrl(
       user.orgId,
       agentId,
       dto.fileName,
@@ -125,6 +125,6 @@ export class DocumentsController {
     @Param('agentId') agentId: string,
     @Param('documentId') documentId: string,
   ) {
-    return this.documentsService.remove(user.orgId, agentId, documentId);
+    return this.documentsService.removeVercel(user.orgId, agentId, documentId);
   }
 }

@@ -1,9 +1,3 @@
-import {
-  DeleteObjectCommand,
-  PutObjectCommand,
-  S3Client,
-} from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
@@ -14,10 +8,22 @@ import { UpdateDocDto } from "./dto/update-doc.dto";
 import { AppException } from '@common/exceptions/app.exception';
 import { ErrorCode } from '@common/constants/error-codes';
 
+import { issueSignedToken, presignUrl, del } from '@vercel/blob';
+
+
+
+import {
+  DeleteObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+
+
 @Injectable()
 export class DocumentsService {
-  private readonly s3: S3Client;
-  private readonly bucket: string;
+  private s3: S3Client;
+  private bucket: string;
 
   constructor(
     @InjectRepository(Document)
@@ -25,6 +31,10 @@ export class DocumentsService {
     private readonly agentsService: AgentsService,
     private readonly config: ConfigService,
   ) {
+    // this.initS3Client(config);
+  }
+
+  private initS3Client = (config: ConfigService) => {
     this.s3 = new S3Client({
       region: config.get<string>("aws.region"),
       credentials: {
@@ -67,6 +77,40 @@ export class DocumentsService {
     const saved = await this.docsRepo.save(doc);
 
     return { uploadUrl, documentId: saved.id, s3Key };
+  }
+
+  async getVercelUploadUrl(
+    orgId: string,
+    agentId: string,
+    fileName: string,
+    fileType: string,
+  ): Promise<{ uploadUrl: string; documentId: string; }> {
+    await this.agentsService.findOne(orgId, agentId);
+
+    const signedToken = await issueSignedToken({
+      operations: ['put'],
+      token: this.config.get<string>('vercelBlob.readWriteToken'),
+      storeId: this.config.get<string>('vercelBlob.storeId')
+    });
+    const vercelKey = `${orgId}:${agentId}:${Date.now()}_${fileName}`;
+    const preSignResult = await presignUrl(
+      signedToken,
+      {
+        operation: 'put',
+        pathname: `${vercelKey}`,
+        access: 'private',
+      });
+
+    const doc = this.docsRepo.create({
+      agentId,
+      name: fileName,
+      fileType,
+      s3Key: vercelKey,
+      status: DocumentStatus.PENDING,
+    });
+    const saved = await this.docsRepo.save(doc);
+
+    return { uploadUrl: preSignResult.presignedUrl, documentId: saved.id };
   }
 
   /**
@@ -116,6 +160,17 @@ export class DocumentsService {
     await this.s3.send(
       new DeleteObjectCommand({ Bucket: this.bucket, Key: doc.s3Key }),
     );
+    await this.docsRepo.remove(doc);
+  }
+
+    async removeVercel(
+    orgId: string,
+    agentId: string,
+    documentId: string,
+  ): Promise<void> {
+    const doc = await this.findOne(orgId, agentId, documentId);
+
+    await del(doc.s3Key);
     await this.docsRepo.remove(doc);
   }
 
