@@ -21,9 +21,8 @@ import { JwtPayload } from './interfaces/jwt-payload.interface';
 
 const ACCESS_COOKIE = 'access_token';
 const REFRESH_COOKIE = 'refresh_token';
-const ACCESS_TTL_MS = 15 * 60 * 1000;             // 15 minutes
+const ACCESS_TTL_MS = 60 * 60 * 1000;             // 1 hour
 const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;   // 7 days
-const REFRESH_TTL_S = 7 * 24 * 60 * 60;
 
 @Injectable()
 export class AuthService {
