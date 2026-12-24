@@ -1,11 +1,14 @@
 import {
+  BadGatewayException,
   Body,
   Controller,
   Delete,
   Get,
+  Logger,
   Param,
   Patch,
   Post,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -18,6 +21,7 @@ import { UpdateDocDto } from './dto/update-doc.dto';
 import { ConfigService } from '@nestjs/config';
 import { Roles } from '@common/decorators/roles.decorator';
 import { Role } from '@common/enums/role.enum';
+import { Request } from 'express';
 
 class RequestUploadDto {
   @IsString() fileName: string;
@@ -30,6 +34,8 @@ class RequestUploadDto {
 @Controller('agents/:agentId/documents')
 export class DocumentsController {
   constructor(private readonly documentsService: DocumentsService, private readonly config: ConfigService) { }
+
+  private readonly logger = new Logger('DocumentsController');
 
   @Post('upload-url')
   @Roles(Role.Admin, Role.Owner)
@@ -56,35 +62,37 @@ export class DocumentsController {
     @Body() dto: UpdateDocDto,
     @Param('agentId') agentId: string,
     @Param('documentId') documentId: string,
+    @Req() req: Request,
   ) {
+    const doc = await this.documentsService.confirmUpload(user.orgId, agentId, documentId);
+    if (!doc) return;
 
-    try {
-      const doc = await this.documentsService.confirmUpload(user.orgId, agentId, documentId);
-      if (doc) {
-        const agentCoreUrl = this.config.get<string>('AGENT_CORE_URL');
-        const internalSecret = this.config.get<string>('INTERNAL_SECRET');
-        await fetch(`${agentCoreUrl}/api/indexing/index`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Internal-Secret': internalSecret,
-          },
-          body: JSON.stringify({
-            document_id: doc.id,
-            agent_id: doc.agentId,
-            org_id: user.orgId,
-            s3_key: doc.s3Key,
-            file_type: doc.fileType,
-          }),
-        });
-        return this.documentsService.updateDoc(documentId, dto);
-      }
-    }
-    catch (err) {
-      console.error('Error confirming document upload', err);
-      throw err;
+    const requestId = (req as any).id as string | undefined;
+    const res = await fetch(`${this.config.get<string>('AGENT_CORE_URL')}/api/indexing/index`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Internal-Secret': this.config.get<string>('INTERNAL_SECRET')!,
+        // agent-core trusts this only because the secret above is valid, so
+        // the indexing log line there carries the same request_id as this one
+        ...(requestId && { 'x-request-id': requestId }),
+      },
+      body: JSON.stringify({
+        document_id: doc.id,
+        agent_id: doc.agentId,
+        org_id: user.orgId,
+        s3_key: doc.s3Key,
+        file_type: doc.fileType,
+      }),
+      signal: AbortSignal.timeout(10_000), // agent-core answers 202 right away
+    });
+
+    if (!res.ok) {
+      this.logger.error(`indexing trigger rejected: document=${doc.id} status=${res.status}`);
+      throw new BadGatewayException('Could not start indexing');
     }
 
+    return this.documentsService.updateDoc(documentId, dto);
   }
 
   @Get()

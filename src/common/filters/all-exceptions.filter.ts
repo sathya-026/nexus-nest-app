@@ -20,6 +20,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
         const request = ctx.getRequest<Request>();
         const { statusCode, errorCode, message } = this.resolve(exception);
 
+        const requestId = (request as any).id ?? response.getHeader('x-request-id');
+
         if (statusCode >= 500) {
             this.logger.error(
                 `${request.method} ${request.url} - ${errorCode}`,
@@ -27,7 +29,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
             );
         }
 
-        response.status(statusCode).json({ errorCode, message });
+        response.status(statusCode).json({ errorCode, message, requestId });
     }
 
     private resolve(exception: unknown) {
