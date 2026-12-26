@@ -24,6 +24,7 @@ import { CreateAgentDto, EmbedDto, UpdateAgentDto } from './dto/agent.dto';
 import { Roles } from '@common/decorators/roles.decorator';
 import { Role } from '@common/enums/role.enum';
 import { RolesGuard } from '@common/guards/roles.guard';
+import { LLM_MODELS } from './llm-models';
 
 @ApiTags('Agents')
 @ApiBearerAuth()
@@ -35,7 +36,7 @@ export class AgentsController {
     private readonly config: ConfigService,
   ) { }
 
-  
+
   @Post()
   @Roles(Role.Admin, Role.Owner)
   @ApiOperation({ summary: 'Create a new agent' })
@@ -43,7 +44,7 @@ export class AgentsController {
     @CurrentUser() user: AuthUser,
     @Body() dto: CreateAgentDto,
   ) {
-    return this.agentsService.create(user.orgId, dto);
+    return this.agentsService.create(user, dto);
   }
 
   @Get()
@@ -82,6 +83,12 @@ export class AgentsController {
     return this.agentsService.remove(user.orgId, id);
   }
 
+  @Get('models')
+  @ApiOperation({ summary: 'Providers and models an agent can use' })
+  models() {
+    return LLM_MODELS;
+  }
+
   // In AgentsController — add this route
   // @Public() is already imported from common decorators
 
@@ -107,15 +114,15 @@ export class AgentsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.agentsService.findOne(user.orgId, id).then((agent) => {
-      const widgetUrl = `https://cdn.jsdelivr.net/npm/@nameless26/widget@${this.config.get('embed.version')}/dist/embed.iife.js`;    
+      const widgetUrl = `https://cdn.jsdelivr.net/npm/@nameless26/widget@${this.config.get('embed.version')}/dist/embed.iife.js`;
       const nestUrl = dto.nestUrl.replace(/\/$/, "");
       const agentCoreUrl = dto.agentCoreUrl.replace(/\/$/, "");
 
-      return {        
+      return {
         scriptTag: `<script data-agent-name="${agent.name}" data-theme="light" src="${widgetUrl}" data-api-base-url="${nestUrl}" data-agent-core-url="${agentCoreUrl}" data-agent-id="${agent.id}" defer></script>`,
         reactComponent: `<NexusWidget agentName="${agent.name}" theme="light" baseUrl="${nestUrl}" agentCoreUrl="${agentCoreUrl}" agentId="${agent.id}" />`,
-        scriptTagPlaceholder : `<script data-agent-name="${agent.name}" data-theme="light" defer></script>`,
-        reactComponentPlaceholder : `<NexusWidget agentName="${agent.name}" theme="light" />`,
+        scriptTagPlaceholder: `<script data-agent-name="${agent.name}" data-theme="light" defer></script>`,
+        reactComponentPlaceholder: `<NexusWidget agentName="${agent.name}" theme="light" />`,
         agentId: agent.id,
       };
     });

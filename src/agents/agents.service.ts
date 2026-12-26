@@ -11,6 +11,7 @@ import { AppException } from '@common/exceptions/app.exception';
 import { ErrorCode } from '@common/constants/error-codes';
 import { CreateAgentDto, UpdateAgentDto } from "./dto/agent.dto";
 import { Agent } from "./entities/agent.entity";
+import { assertSupportedModel } from "./llm-models";
 
 @Injectable()
 export class AgentsService {
@@ -21,17 +22,23 @@ export class AgentsService {
     private readonly userAgentAccessRepo: Repository<UserAgentAccess>,
   ) { }
 
-  async create(orgId: string, dto: CreateAgentDto): Promise<Agent> {
-
-    const agent = this.agentsRepo.create({
-      orgId,
+  async create(user: AuthUser, dto: CreateAgentDto): Promise<Agent> {
+    assertSupportedModel(dto.llmProvider, dto.llmModel);
+    let agent = this.agentsRepo.create({
+      orgId: user.orgId,
       name: dto.name,
       accessType: dto.accessType,
       systemPrompt: dto.systemPrompt,
       widgetConfig: dto.widgetConfig ?? {},
       allowedDomains: dto.allowedDomains ?? null,
     });
-    return this.agentsRepo.save(agent);
+    await this.agentsRepo.save(agent);
+    await this.userAgentAccessRepo.save({
+      userId: user.id,
+      agentId: agent.id,
+      grantedBy: user.id,
+    });
+    return agent;
   }
 
   // All list/find methods are scoped to the requesting org — prevents IDOR
@@ -102,6 +109,9 @@ export class AgentsService {
   ): Promise<Agent> {
     const agent = await this.findOne(orgId, agentId);
     Object.assign(agent, dto);
+    if (dto.llmProvider !== undefined || dto.llmModel !== undefined) {
+      assertSupportedModel(agent.llmProvider, agent.llmModel);
+    }
     return this.agentsRepo.save(agent);
   }
 

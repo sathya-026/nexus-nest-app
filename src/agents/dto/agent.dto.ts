@@ -5,8 +5,10 @@ import {
   IsObject,
   MinLength,
   MaxLength,
+  IsIn,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import { LLM_PROVIDERS, LlmProvider } from '../llm-models';
 
 export class CreateAgentDto {
   @ApiProperty({ example: 'Support Bot' })
@@ -24,8 +26,8 @@ export class CreateAgentDto {
   accessType: 'public' | 'private'
 
   @ApiProperty({ example: 'openai' })
-  @IsString()
-  llmProvider: 'azure' | 'openai' | 'anthropic';
+  @IsIn(LLM_PROVIDERS)
+  llmProvider: LlmProvider;
 
   @ApiProperty({ example: 'gpt-4o-mini' })
   @IsString()
