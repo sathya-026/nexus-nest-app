@@ -31,6 +31,12 @@ cp .env.example .env
 # Fill in JWT_SECRET, ENCRYPTION_KEY, and AWS credentials
 ```
 
+Platform-managed internal MCP connections use `MCP_INTERNAL_SECRET`; the
+backend sends it in the `x-internal-secret` header (override the header name
+with `MCP_INTERNAL_SECRET_HEADER`). Tenant-facing MCP APIs only create external
+connections. MCP requests time out after 15 seconds by default; set
+`MCP_REQUEST_TIMEOUT_MS` to override.
+
 ### 3. Install and run
 ```bash
 npm install
@@ -89,9 +95,24 @@ All endpoints are prefixed `/api/v1`.
 | GET | `/agents/:agentId/documents` | List documents |
 | DELETE | `/agents/:agentId/documents/:id` | Delete document |
 | POST | `/agents/:agentId/tools` | Add tool to agent |
+| POST | `/agents/:agentId/tools/mcp/connect` | Save a tested MCP connection and import selected tools |
+| POST | `/agents/:agentId/tools/mcp/:mcpId` | Assign selected synchronized MCP tools |
+| POST | `/agents/:agentId/tools/mcp/:mcpId/import` | Import selected tools from a saved MCP server |
+| POST | `/agents/:agentId/tools/mcp/:mcpId/sync-preview` | Preview MCP tool changes without applying them |
+| POST | `/agents/:agentId/tools/mcp/:mcpId/sync` | Apply sync and desired agent tool selection |
 | GET | `/agents/:agentId/tools` | List tools |
 | PATCH | `/agents/:agentId/tools/:toolId` | Update tool |
 | DELETE | `/agents/:agentId/tools/:toolId` | Delete tool |
+| POST | `/mcp` | Register an MCP server |
+| POST | `/mcp/test-connection` | Test MCP details and return live tools |
+| GET | `/mcp` | List organization MCP servers |
+| GET | `/mcp/platform-tools` | List active platform-managed tools |
+| GET | `/mcp/:id` | Get an MCP server |
+| POST | `/mcp/:id/sync-preview` | Preview catalog changes without applying them |
+| POST | `/mcp/:id/sync` | Apply catalog sync and selected new tools |
+| GET | `/mcp/:id/tools` | List synchronized MCP tools |
+| PATCH | `/mcp/:id` | Update an MCP server |
+| DELETE | `/mcp/:id` | Remove an MCP server |
 | GET | `/analytics/summary` | Aggregated stats |
 | GET | `/analytics/events` | Recent event log |
 

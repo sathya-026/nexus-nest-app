@@ -26,6 +26,9 @@ export class ToolCall {
   @Column({ type: 'bigint', name: 'tool_id' })
   toolId: string;
 
+  @Column({ type: 'varchar', length: 255, name: 'tool_name' })
+  toolName: string;
+
   @Column({ type: 'jsonb', nullable: true })
   input: Record<string, any>;
 

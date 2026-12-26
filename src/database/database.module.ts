@@ -14,6 +14,8 @@ import { DocumentChunk } from '../documents/entities/document-chunk.entity';
 import { Document } from '../documents/entities/document.entity';
 import { Organization } from '../organizations/entities/organization.entity';
 import { Tool } from '../tools/entities/tool.entity';
+import { AgentTool } from '../tools/entities/agent-tool.entity';
+import { Mcp } from '../mcp/entities/mcp.entity';
 import { User } from '../users/entities/user.entity';
 
 @Module({
@@ -38,6 +40,8 @@ import { User } from '../users/entities/user.entity';
           Document,
           DocumentChunk,
           Tool,
+          AgentTool,
+          Mcp,
           Conversation,
           Message,
           ToolCall,

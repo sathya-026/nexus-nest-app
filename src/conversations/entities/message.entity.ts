@@ -35,7 +35,7 @@ export class Message {
   @Column({ type: 'varchar', length: 50 })
   role: MessageRole;
 
-  @Column({ type: 'text' })
+  @Column({ type: 'text', nullable: true })
   content: string;
 
   @Column({ type: 'int', name: 'tokens_used', nullable: true })

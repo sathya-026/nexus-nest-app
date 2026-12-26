@@ -62,6 +62,7 @@ export class CreateToolDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
 }
 
 export class UpdateToolDto extends PartialType(CreateToolDto) {
@@ -69,4 +70,14 @@ export class UpdateToolDto extends PartialType(CreateToolDto) {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isEnabled?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  descriptionOverride?: string;
 }

@@ -56,4 +56,10 @@ export default () => ({
   encryption: {
     key: process.env.ENCRYPTION_KEY,
   },
+
+  mcp: {
+    internalSecret: process.env.MCP_INTERNAL_SECRET,
+    internalSecretHeader: process.env.MCP_INTERNAL_SECRET_HEADER || 'x-internal-secret',
+    requestTimeoutMs: parseInt(process.env.MCP_REQUEST_TIMEOUT_MS, 10) || 15000,
+  },
 });

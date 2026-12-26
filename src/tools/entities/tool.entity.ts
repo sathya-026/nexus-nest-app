@@ -1,16 +1,20 @@
+import { Mcp } from '@modules/mcp/entities/mcp.entity';
 import {
-  Entity,
-  PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
-  ManyToOne,
+  Entity,
   JoinColumn,
+  ManyToOne,
+  OneToMany,
+  PrimaryGeneratedColumn,
 } from 'typeorm';
-import { Agent } from '../../agents/entities/agent.entity';
+import { AgentTool } from './agent-tool.entity';
 
 export enum ToolType {
   HTTP = 'http',
-  // Future: 'webhook' | 'mcp' | 'builtin'
+  MCP_INTERNAL = 'mcp_internal',
+  MCP_EXTERNAL = 'mcp_external',
+  WEBHOOK = 'webhook',
 }
 
 export enum HttpMethod {
@@ -27,8 +31,8 @@ export class Tool {
   @PrimaryGeneratedColumn('increment', { type: 'bigint' })
   id: string;
 
-  @Column({ type: 'uuid', name: 'agent_id' })
-  agentId: string;
+  @Column({ type: 'uuid', name: 'org_id' })
+  orgId: string;
 
   @Column({ type: 'varchar', length: 255 })
   name: string;
@@ -60,13 +64,23 @@ export class Tool {
   @Column({ type: 'jsonb', name: 'parameters_schema', nullable: true })
   parametersSchema: Record<string, any>;
 
+  @Column({ type: 'bigint', name: 'mcp_server_id', nullable: true })
+  mcpServerId: string | null;
+
+  // Tool identifier advertised by the MCP server (e.g. "search_issues")
+  @Column({ type: 'varchar', length: 255, name: 'mcp_tool_name', nullable: true })
+  mcpToolName: string | null;
+
   @Column({ type: 'boolean', name: 'is_active', default: true })
   isActive: boolean;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 
-  @ManyToOne(() => Agent, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'agent_id' })
-  agent: Agent;
+  @ManyToOne(() => Mcp, { onDelete: 'CASCADE', nullable: true })
+  @JoinColumn({ name: 'mcp_server_id' })
+  mcpServer?: Mcp;
+
+  @OneToMany(() => AgentTool, (agentTool) => agentTool.tool)
+  agentTools: AgentTool[];
 }

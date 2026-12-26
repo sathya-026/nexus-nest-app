@@ -24,6 +24,7 @@ import { AppController } from './app.controller';
 import { AllExceptionsFilter } from '@common/filters/all-exceptions.filter';
 import { HealthCronService } from './health/health.module';
 import { ScheduleModule } from '@nestjs/schedule';
+import { McpModule } from './mcp/mcp.module';
 
 @Module({
   imports: [
@@ -56,6 +57,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     // Widget modules
     WidgetAuthModule,
     WidgetSessionModule,
+    McpModule,
   ],
   providers: [
     {

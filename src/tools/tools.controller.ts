@@ -16,6 +16,10 @@ import { CurrentUser } from '@common/decorators';
 import { AuthUser } from '@modules/auth/interfaces/jwt-payload.interface';
 import { Roles } from '@common/decorators/roles.decorator';
 import { Role } from '@common/enums/role.enum';
+import { AssignMcpToolsDto } from './dto/assign-mcp-tools.dto';
+import { ImportMcpDto } from '../mcp/dto/import-mcp.dto';
+import { SyncMcpToolsDto } from '../mcp/dto/sync-mcp-tools.dto';
+import { CreateAndImportMcpDto } from '../mcp/dto/create-and-import-mcp.dto';
 
 @ApiTags('Tools')
 @ApiBearerAuth()
@@ -33,6 +37,79 @@ export class ToolsController {
     @Body() dto: CreateToolDto,
   ) {
     return this.toolsService.create(user.orgId, agentId, dto);
+  }
+
+  @Post('mcp/connect')
+  @Roles(Role.Admin, Role.Owner)
+  @ApiOperation({ summary: 'Save a tested MCP connection and import selected tools' })
+  createAndImportMcp(
+    @CurrentUser() user: AuthUser,
+    @Param('agentId') agentId: string,
+    @Body() dto: CreateAndImportMcpDto,
+  ) {
+    return this.toolsService.createAndImportMcp(user.orgId, agentId, dto);
+  }
+
+  @Post('mcp/:mcpId')
+  @Roles(Role.Admin, Role.Owner)
+  @ApiOperation({ summary: 'Add selected MCP tools to an agent' })
+  assignMcpTools(
+    @CurrentUser() user: AuthUser,
+    @Param('agentId') agentId: string,
+    @Param('mcpId') mcpId: string,
+    @Body() dto: AssignMcpToolsDto,
+  ) {
+    return this.toolsService.assignMcpTools(
+      user.orgId,
+      agentId,
+      mcpId,
+      dto,
+    );
+  }
+
+  @Post('mcp/:mcpId/import')
+  @Roles(Role.Admin, Role.Owner)
+  @ApiOperation({ summary: 'Import selected MCP tools to an agent' })
+  importMcpTools(
+    @CurrentUser() user: AuthUser,
+    @Param('agentId') agentId: string,
+    @Param('mcpId') mcpId: string,
+    @Body() dto: ImportMcpDto,
+  ) {
+    return this.toolsService.importMcpTools(
+      user.orgId,
+      agentId,
+      mcpId,
+      dto?.toolNames,
+    );
+  }
+
+  @Post('mcp/:mcpId/sync-preview')
+  @Roles(Role.Admin, Role.Owner)
+  @ApiOperation({ summary: 'Preview MCP changes for an agent without applying them' })
+  previewMcpSync(
+    @CurrentUser() user: AuthUser,
+    @Param('agentId') agentId: string,
+    @Param('mcpId') mcpId: string,
+  ) {
+    return this.toolsService.previewMcpSync(user.orgId, agentId, mcpId);
+  }
+
+  @Post('mcp/:mcpId/sync')
+  @Roles(Role.Admin, Role.Owner)
+  @ApiOperation({ summary: 'Apply selected MCP updates for an agent' })
+  syncMcpTools(
+    @CurrentUser() user: AuthUser,
+    @Param('agentId') agentId: string,
+    @Param('mcpId') mcpId: string,
+    @Body() dto: SyncMcpToolsDto,
+  ) {
+    return this.toolsService.syncMcpTools(
+      user.orgId,
+      agentId,
+      mcpId,
+      dto?.toolNames,
+    );
   }
 
   @Get()
