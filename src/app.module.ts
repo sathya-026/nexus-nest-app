@@ -69,7 +69,7 @@ import { McpModule } from './mcp/mcp.module';
       useClass: RolesGuard,
     },
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
-    HealthCronService,
+    // HealthCronService,
   ],
   controllers: [AppController]
 })
