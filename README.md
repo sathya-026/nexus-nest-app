@@ -47,6 +47,23 @@ Swagger UI: http://localhost:3001/api/docs
 
 ---
 
+## Production database migrations
+
+The Docker start command runs `npm run migration:run:prod` before starting the
+NestJS server. Render supplies the existing `DB_HOST`, `DB_PORT`, `DB_USERNAME`,
+`DB_PASSWORD`, `DB_NAME`, and `DB_SSL_CA_PATH` environment variables directly,
+so no database credentials need to be duplicated in GitHub Actions. Set
+`DB_SSL_CA_PATH` to the CA certificate file available to the Render service.
+
+Render Free web services don't support pre-deploy commands, so migrations run
+in the container start command instead.
+The migration command runs on each service start but applies only migrations
+missing from TypeORM's migrations table. Keep this to a single running instance
+to avoid concurrent migration attempts. If you override the Docker command in
+Render, preserve the migration-before-server sequence.
+
+---
+
 ## Project Structure
 
 ```

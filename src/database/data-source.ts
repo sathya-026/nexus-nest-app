@@ -1,5 +1,7 @@
 import { DataSource } from 'typeorm';
+import { join } from 'node:path';
 import * as dotenv from 'dotenv';
+import { getDatabaseSslOptions } from './helper';
 
 dotenv.config();
 
@@ -11,6 +13,10 @@ export default new DataSource({
   username: process.env.DB_USERNAME || 'postgres',
   password: process.env.DB_PASSWORD || 'postgres',
   database: process.env.DB_NAME || 'nexus',
-  entities: ['src/**/*.entity.ts'],
-  migrations: ['src/database/migrations/*.ts'],
+  ssl: getDatabaseSslOptions(),
+  entities: [join(__dirname, '..', '**', '*.entity{.ts,.js}')],
+  migrations: [join(__dirname, 'migrations', '*{.ts,.js}')],
+  synchronize: false,
+  migrationsRun: false,
+  migrationsTransactionMode: 'all',
 });

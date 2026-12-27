@@ -17,6 +17,8 @@ import { Tool } from '../tools/entities/tool.entity';
 import { AgentTool } from '../tools/entities/agent-tool.entity';
 import { Mcp } from '../mcp/entities/mcp.entity';
 import { User } from '../users/entities/user.entity';
+import { getDatabaseSslOptions } from './helper';
+import { join } from 'node:path';
 
 // Keep this list outside useFactory; Nest serializes the factory source for dynamic-module tokens.
 const entities = [
@@ -50,15 +52,14 @@ const entities = [
         username: config.get('database.username'),
         password: config.get('database.password'),
         database: config.get('database.name'),
-        ssl: config.get<boolean>('database.ssl')
-          ? { rejectUnauthorized: false }
-          : false,
+        ssl: getDatabaseSslOptions(),
         entities,
         // dropSchema: true,
         // Never use synchronize in production — use migrations instead
         autoLoadEntities: true,
-        synchronize: config.get('nodeEnv') === 'development',
-        migrations: ['dist/database/migrations/*.js'],
+        synchronize: false,
+        migrationsRun: false,
+        migrations: [join(__dirname, 'migrations', '*{.ts,.js}')],
         logging: config.get('nodeEnv') === 'development',
       }),
     }),
