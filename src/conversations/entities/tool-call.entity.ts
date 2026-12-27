@@ -23,8 +23,8 @@ export class ToolCall {
   @Column({ type: 'bigint', name: 'message_id' })
   messageId: string;
 
-  @Column({ type: 'bigint', name: 'tool_id' })
-  toolId: string;
+  @Column({ type: 'bigint', name: 'tool_id', nullable: true })
+  toolId: string | null;
 
   @Column({ type: 'varchar', length: 255, name: 'tool_name' })
   toolName: string;

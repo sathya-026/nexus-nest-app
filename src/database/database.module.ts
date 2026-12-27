@@ -18,6 +18,26 @@ import { AgentTool } from '../tools/entities/agent-tool.entity';
 import { Mcp } from '../mcp/entities/mcp.entity';
 import { User } from '../users/entities/user.entity';
 
+// Keep this list outside useFactory; Nest serializes the factory source for dynamic-module tokens.
+const entities = [
+  Organization,
+  User,
+  Agent,
+  Document,
+  DocumentChunk,
+  Tool,
+  AgentTool,
+  Mcp,
+  Conversation,
+  Message,
+  ToolCall,
+  AnalyticsEvent,
+  OrgInvitation,
+  UserAgentAccess,
+  WidgetAuthToken,
+  WidgetOtpCode,
+];
+
 @Module({
   imports: [
     TypeOrmModule.forRootAsync({
@@ -33,24 +53,7 @@ import { User } from '../users/entities/user.entity';
         ssl: config.get<boolean>('database.ssl')
           ? { rejectUnauthorized: false }
           : false,
-        entities: [
-          Organization,
-          User,
-          Agent,
-          Document,
-          DocumentChunk,
-          Tool,
-          AgentTool,
-          Mcp,
-          Conversation,
-          Message,
-          ToolCall,
-          AnalyticsEvent,
-          OrgInvitation,
-          UserAgentAccess,
-          WidgetAuthToken,
-          WidgetOtpCode
-        ],
+        entities,
         // dropSchema: true,
         // Never use synchronize in production — use migrations instead
         autoLoadEntities: true,
