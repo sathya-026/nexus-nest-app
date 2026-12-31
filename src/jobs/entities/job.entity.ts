@@ -3,6 +3,7 @@ import { Agent } from '../../agents/entities/agent.entity';
 
 export enum JobType {
   INDEX_DOCUMENT = 'index_document',
+  CHAT_TURN = 'chat_turn',
 }
 
 export enum JobStatus {
@@ -12,7 +13,7 @@ export enum JobStatus {
   FAILED = 'failed',
 }
 
-// NestJS enqueues; the agent-core worker claims and updates these rows.
+// NestJS enqueues indexing and agent-core records chat turns; agent-core runs both.
 @Entity('jobs')
 @Check('CHK_jobs_status', `"status" IN ('queued', 'running', 'succeeded', 'failed')`)
 @Index('IDX_jobs_claim', ['runAfter'], { where: `"status" = 'queued'` })

@@ -81,6 +81,12 @@ export class AgentsService {
 
   async findOneWithRoleCheck(agentId: string, user: AuthUser) {
     const agent = await this.agentsRepo.findOneBy({ id: agentId });
+    if(agent.orgId !== user.orgId) {
+      throw new AppException(
+        ErrorCode.FORBIDDEN,
+        HttpStatus.FORBIDDEN,
+      );
+    }
     if (user.role === Role.Member) {
       const selectiveAgents = await this.userAgentAccessRepo.find({
         where: {
