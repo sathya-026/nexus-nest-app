@@ -1,5 +1,4 @@
 import {
-  BadGatewayException,
   Body,
   Controller,
   Delete,
@@ -64,35 +63,21 @@ export class DocumentsController {
     @Param('documentId') documentId: string,
     @Req() req: Request,
   ) {
-    const doc = await this.documentsService.confirmUpload(user.orgId, agentId, documentId);
-    if (!doc) return;
+    const doc = await this.documentsService.confirmUpload(
+      user.orgId,
+      agentId,
+      documentId,
+      dto.description,
+      (req as any).id as string | undefined,
+    );
 
-    const requestId = (req as any).id as string | undefined;
-    const res = await fetch(`${this.config.get<string>('AGENT_CORE_URL')}/api/indexing/index`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Internal-Secret': this.config.get<string>('INTERNAL_SECRET')!,
-        // agent-core trusts this only because the secret above is valid, so
-        // the indexing log line there carries the same request_id as this one
-        ...(requestId && { 'x-request-id': requestId }),
-      },
-      body: JSON.stringify({
-        document_id: doc.id,
-        agent_id: doc.agentId,
-        org_id: user.orgId,
-        s3_key: doc.s3Key,
-        file_type: doc.fileType,
-      }),
-      signal: AbortSignal.timeout(10_000), // agent-core answers 202 right away
-    });
+    // Best effort: wakes agent-core if the host has put it to sleep. The job is
+    // already saved, so a failure here loses nothing.
+    void fetch(`${this.config.get<string>('AGENT_CORE_URL')}/api/health`, {
+      signal: AbortSignal.timeout(60_000),
+    }).catch(() => this.logger.warn(`agent-core wake-up failed: document=${doc.id}`));
 
-    if (!res.ok) {
-      this.logger.error(`indexing trigger rejected: document=${doc.id} status=${res.status}`);
-      throw new BadGatewayException('Could not start indexing');
-    }
-
-    return this.documentsService.updateDoc(documentId, dto);
+    return doc;
   }
 
   @Get()
@@ -116,13 +101,14 @@ export class DocumentsController {
 
   @Patch(':documentId')
   @Roles(Role.Admin, Role.Owner)
-  @ApiOperation({ summary: 'Delete a document and remove from S3 + vector store' })
+  @ApiOperation({ summary: 'Update a document description' })
   update(
     @CurrentUser() user: AuthUser,
+    @Param('agentId') agentId: string,
     @Param('documentId') documentId: string,
     @Body() dto: UpdateDocDto,
   ) {
-    return this.documentsService.updateDoc(documentId, dto);
+    return this.documentsService.updateDoc(user.orgId, agentId, documentId, dto);
   }
 
   @Delete(':documentId')

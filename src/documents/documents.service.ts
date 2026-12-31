@@ -5,6 +5,8 @@ import { Repository } from "typeorm";
 import { AgentsService } from "../agents/agents.service";
 import { Document, DocumentStatus } from "./entities/document.entity";
 import { UpdateDocDto } from "./dto/update-doc.dto";
+import { Job, JobType } from "../jobs/entities/job.entity";
+import { uuidv7 } from "uuidv7";
 import { AppException } from '@common/exceptions/app.exception';
 import { ErrorCode } from '@common/constants/error-codes';
 
@@ -114,17 +116,43 @@ export class DocumentsService {
   }
 
   /**
-   * Called after the frontend confirms the S3 upload succeeded.
-   * Sets status to 'indexing' — FastAPI agent-core picks this up via polling or queue.
+   * Called after the frontend confirms the upload succeeded.
+   * Marks the document 'indexing' and enqueues the job in one transaction,
+   * so neither can exist without the other. agent-core's worker picks it up.
    */
   async confirmUpload(
     orgId: string,
     agentId: string,
     documentId: string,
+    description: string,
+    requestId?: string,
   ): Promise<Document> {
     const doc = await this.findOne(orgId, agentId, documentId);
-    doc.status = DocumentStatus.INDEXING;
-    return this.docsRepo.save(doc);
+
+    await this.docsRepo.manager.transaction(async (manager) => {
+      await manager.update(Document, doc.id, {
+        status: DocumentStatus.INDEXING,
+        description,
+      });
+      // orIgnore: a repeated confirm while a job is still active adds nothing
+      await manager
+        .createQueryBuilder()
+        .insert()
+        .into(Job)
+        .values({
+          id: uuidv7(),
+          orgId,
+          agentId: doc.agentId,
+          type: JobType.INDEX_DOCUMENT,
+          input: { document_id: doc.id },
+          dedupeKey: `${JobType.INDEX_DOCUMENT}:${doc.id}`,
+          requestId: requestId?.slice(0, 64),
+        })
+        .orIgnore()
+        .execute();
+    });
+
+    return { ...doc, status: DocumentStatus.INDEXING, description } as Document;
   }
 
   async findAll(orgId: string, agentId: string): Promise<Document[]> {
@@ -175,14 +203,15 @@ export class DocumentsService {
   }
 
   async updateDoc(
+    orgId: string,
+    agentId: string,
     documentId: string,
     payload: UpdateDocDto
   ): Promise<Document> {
-    delete payload.documentId;
-    await this.docsRepo.update(documentId, {
-      ...payload,
-    });
-    return await this.docsRepo.findOne({ where: { id: documentId } })
+    // Ownership check: 404/403 unless the document belongs to this org's agent
+    await this.findOne(orgId, agentId, documentId);
+    await this.docsRepo.update(documentId, { description: payload.description });
+    return this.findOne(orgId, agentId, documentId);
   }
 
   // Called by agent-core after indexing completes

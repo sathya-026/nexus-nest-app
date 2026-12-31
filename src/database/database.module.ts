@@ -16,6 +16,7 @@ import { Organization } from '../organizations/entities/organization.entity';
 import { Tool } from '../tools/entities/tool.entity';
 import { AgentTool } from '../tools/entities/agent-tool.entity';
 import { Mcp } from '../mcp/entities/mcp.entity';
+import { Job } from '../jobs/entities/job.entity';
 import { User } from '../users/entities/user.entity';
 import { getDatabaseSslOptions } from './helper';
 import { join } from 'node:path';
@@ -38,6 +39,7 @@ const entities = [
   UserAgentAccess,
   WidgetAuthToken,
   WidgetOtpCode,
+  Job,
 ];
 
 @Module({
