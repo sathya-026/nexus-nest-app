@@ -80,24 +80,14 @@ export class AgentsService {
   }
 
   async findOneWithRoleCheck(agentId: string, user: AuthUser) {
-    const agent = await this.agentsRepo.findOneBy({ id: agentId });
-    if(agent.orgId !== user.orgId) {
-      throw new AppException(
-        ErrorCode.FORBIDDEN,
-        HttpStatus.FORBIDDEN,
-      );
-    }
+    const agent = await this.findOne(user.orgId, agentId);
     if (user.role === Role.Member) {
-      const selectiveAgents = await this.userAgentAccessRepo.find({
-        where: {
-          userId: user.id,
-          agent: {
-            orgId: user.orgId
-          }
-        }
+      // Same rule as findAll: a member with assignments sees only those agents
+      const assigned = await this.userAgentAccessRepo.find({
+        where: { userId: user.id, agent: { orgId: user.orgId } },
       });
-      if (selectiveAgents.length > 0 && selectiveAgents.find((a) => a.agentId == agentId)) {
-        return agent;
+      if (assigned.length > 0 && !assigned.some((a) => a.agentId === agentId)) {
+        throw new AppException(ErrorCode.FORBIDDEN, HttpStatus.FORBIDDEN);
       }
     }
     return agent;
